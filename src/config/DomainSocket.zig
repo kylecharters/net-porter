@@ -177,7 +177,7 @@ test "listen creates socket and sets permissions" {
     const uid = std.os.linux.getuid();
     const path_raw = try std.fmt.allocPrint(gpa, "/tmp/net-porter-test-perm-{}.sock", .{uid});
     defer gpa.free(path_raw);
-    const path = try gpa.dupeZ(u8, path_raw);
+    const path = try gpa.dupeSentinel(u8, path_raw, 0);
     defer gpa.free(path);
 
     var server = try listen(io, path, uid);
@@ -200,7 +200,7 @@ test "listen and connect round-trip" {
     const uid = std.os.linux.getuid();
     const path_raw = try std.fmt.allocPrint(gpa, "/tmp/net-porter-test-roundtrip-{}.sock", .{uid});
     defer gpa.free(path_raw);
-    const path = try gpa.dupeZ(u8, path_raw);
+    const path = try gpa.dupeSentinel(u8, path_raw, 0);
     defer gpa.free(path);
 
     var server = try listen(io, path, uid);
@@ -217,7 +217,7 @@ test "isSymlink returns false for regular file" {
     const uid = std.os.linux.getuid();
     const path_raw = try std.fmt.allocPrint(gpa, "/tmp/net-porter-test-symlink-{}.txt", .{uid});
     defer gpa.free(path_raw);
-    const path = try gpa.dupeZ(u8, path_raw);
+    const path = try gpa.dupeSentinel(u8, path_raw, 0);
     defer gpa.free(path);
 
     // Create a regular file
@@ -240,12 +240,12 @@ test "isSymlink returns true for symlink" {
     // Create a regular file and a symlink to it
     const target_raw = try std.fmt.allocPrint(gpa, "/tmp/net-porter-test-symlink-target-{}.txt", .{uid});
     defer gpa.free(target_raw);
-    const target = try gpa.dupeZ(u8, target_raw);
+    const target = try gpa.dupeSentinel(u8, target_raw, 0);
     defer gpa.free(target);
 
     const link_raw = try std.fmt.allocPrint(gpa, "/tmp/net-porter-test-symlink-link-{}.txt", .{uid});
     defer gpa.free(link_raw);
-    const link = try gpa.dupeZ(u8, link_raw);
+    const link = try gpa.dupeSentinel(u8, link_raw, 0);
     defer gpa.free(link);
 
     const file = std.Io.Dir.cwd().createFile(io, target, .{}) catch return;
@@ -268,12 +268,12 @@ test "listen rejects symlink path" {
     // Create a regular file and a symlink to it
     const target_raw = try std.fmt.allocPrint(gpa, "/tmp/net-porter-test-reject-target-{}.sock", .{uid});
     defer gpa.free(target_raw);
-    const target = try gpa.dupeZ(u8, target_raw);
+    const target = try gpa.dupeSentinel(u8, target_raw, 0);
     defer gpa.free(target);
 
     const link_raw = try std.fmt.allocPrint(gpa, "/tmp/net-porter-test-reject-link-{}.sock", .{uid});
     defer gpa.free(link_raw);
-    const link = try gpa.dupeZ(u8, link_raw);
+    const link = try gpa.dupeSentinel(u8, link_raw, 0);
     defer gpa.free(link);
 
     const file = std.Io.Dir.cwd().createFile(io, target, .{}) catch return;
@@ -296,12 +296,12 @@ test "setModePath rejects symlink path" {
     // Create a regular file and a symlink pointing at it.
     const target_raw = try std.fmt.allocPrint(gpa, "/tmp/net-porter-test-mode-target-{}.sock", .{uid});
     defer gpa.free(target_raw);
-    const target = try gpa.dupeZ(u8, target_raw);
+    const target = try gpa.dupeSentinel(u8, target_raw, 0);
     defer gpa.free(target);
 
     const link_raw = try std.fmt.allocPrint(gpa, "/tmp/net-porter-test-mode-link-{}.sock", .{uid});
     defer gpa.free(link_raw);
-    const link = try gpa.dupeZ(u8, link_raw);
+    const link = try gpa.dupeSentinel(u8, link_raw, 0);
     defer gpa.free(link);
 
     const file = std.Io.Dir.cwd().createFile(io, target, .{}) catch return;

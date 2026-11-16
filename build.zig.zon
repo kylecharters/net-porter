@@ -1,12 +1,12 @@
 .{
     .name = .net_porter,
-    .version = "1.5.3",
+    .version = "1.6.0",
     .fingerprint = 0xe3d8545efbb96a27,
-    .minimum_zig_version = "0.16.0",
+    .minimum_zig_version = "0.17.1",
     .dependencies = .{
         .cli = .{
-            .url = "git+https://github.com/sam701/zig-cli#4841cdaed94b920c91ea171beed159976264270a",
-            .hash = "cli-0.10.0-2eKe_1sIAQDecE0Bz5gAm7aLcWz5wBAc8KxlP1YQPEWr",
+            .url = "git+https://github.com/sam701/zig-cli?ref=zig-0.17#40736aff15cb86b8a1f2e9c9a0c848de8d907ea2",
+            .hash = "cli-0.12.0-2eKe__kOAQC6VETttxaViKBGYMCGU3qGilpD78MenETi",
         },
     },
     .paths = .{

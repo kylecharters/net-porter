@@ -1,28 +1,19 @@
 const std = @import("std");
-const c = @cImport({
-    @cInclude("pwd.h");
-    @cInclude("unistd.h");
-    @cInclude("stddef.h");
-});
 
 pub fn getUid(username: [:0]const u8) ?std.posix.uid_t {
-    var buf: [1024]u8 = undefined; // Buffer for `getpwnam_r`
-    var pwd: c.struct_passwd = undefined; // Struct to store the result
-    var result: ?*c.struct_passwd = null; // Pointer to the result struct
+    var buf: [1024]u8 = undefined; // buffer for getpwnam_r
+    var pwd: std.c.passwd = undefined;
+    var result: ?*std.c.passwd = null;
 
-    const ret = c.getpwnam_r(
-        &username[0],
-        &pwd,
-        &buf[0],
-        buf.len,
-        &result,
-    );
+    // username.ptr is already [*:0]const u8; &username[0] is *const u8 and
+    // will not coerce to a sentinel pointer.
+    const ret = std.c.getpwnam_r(username.ptr, &pwd, &buf, buf.len, &result);
 
     if (ret != 0 or result == null) {
         return null;
     }
 
-    return pwd.pw_uid;
+    return pwd.uid;
 }
 
 /// Validate that a username contains only safe characters.
@@ -43,14 +34,15 @@ pub fn isValidUsername(name: []const u8) bool {
 
 pub fn getUsername(allocator: std.mem.Allocator, uid: std.posix.uid_t) !?[:0]const u8 {
     var buf: [1024]u8 = undefined;
-    var pwd: c.struct_passwd = undefined;
-    var result: ?*c.struct_passwd = null;
+    var pwd: std.c.passwd = undefined;
+    var result: ?*std.c.passwd = null;
 
-    const ret = c.getpwuid_r(uid, &pwd, &buf[0], buf.len, &result);
+    const ret = std.c.getpwuid_r(uid, &pwd, &buf, buf.len, &result);
     if (ret != 0 or result == null) return null;
 
-    const name = std.mem.sliceTo(pwd.pw_name, 0);
-    return try allocator.dupeZ(u8, name);
+    // std.c.passwd fields are optional pointers, unlike translate-c's [*c].
+    const name = pwd.name orelse return null;
+    return try allocator.dupeSentinel(u8, std.mem.sliceTo(name, 0), 0);
 }
 
 test {

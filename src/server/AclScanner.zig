@@ -77,7 +77,7 @@ pub fn scanUids(self: AclScanner, io: std.Io) std.ArrayList(u32) {
         }
 
         // Resolve username to UID
-        const name_z = self.allocator.dupeZ(u8, name) catch continue;
+        const name_z = self.allocator.dupeSentinel(u8, name, 0) catch continue;
         defer self.allocator.free(name_z);
 
         if (user_mod.getUid(name_z)) |uid| {
@@ -133,7 +133,7 @@ pub fn scanUidsWithUnresolved(self: AclScanner, io: std.Io) ScanResult {
         }
 
         // Resolve username to UID
-        const name_z = self.allocator.dupeZ(u8, name) catch continue;
+        const name_z = self.allocator.dupeSentinel(u8, name, 0) catch continue;
         defer self.allocator.free(name_z);
 
         if (user_mod.getUid(name_z)) |uid| {

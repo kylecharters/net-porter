@@ -27,7 +27,7 @@ pub fn detect(
     poll_interval_ms: u32,
     max_wait_ms: u32,
 ) DetectError![]Ipv6Addr {
-    const netns_path_z = allocator.dupeZ(u8, netns_path) catch return &[_]Ipv6Addr{};
+    const netns_path_z = allocator.dupeSentinel(u8, netns_path, 0) catch return &[_]Ipv6Addr{};
     defer allocator.free(netns_path_z);
 
     // Use a monotonic clock deadline so signal-interrupted nanosleep
@@ -87,7 +87,7 @@ pub fn detect(
 /// Retries waitpid on EINTR. All errors are silently ignored.
 fn reapChild(pid: i32) void {
     _ = linux.kill(pid, .KILL);
-    var status: u32 = 0;
+    var status: i32 = 0;
     while (true) {
         const rc = linux.waitpid(pid, &status, 0);
         const n: isize = @bitCast(rc);
@@ -266,18 +266,16 @@ fn queryOnce(allocator: std.mem.Allocator, netns_path_z: [*:0]const u8, deadline
     }
 
     // Reap the child process and verify it exited cleanly.
-    var status: u32 = 0;
+    var status_raw: i32 = 0;
     while (true) {
-        const wp_rc = linux.waitpid(@intCast(pid_signed), &status, 0);
+        const wp_rc = linux.waitpid(@intCast(pid_signed), &status_raw, 0);
         const wp_n: isize = @bitCast(wp_rc);
         if (wp_n > 0) break;
         if (wp_n < 0 and linux.errno(wp_rc) == .INTR) continue;
-        reapChild(@intCast(pid_signed));
-        return error.WaitFailed;
+        return error.WaitFailed; // child is not reapable here; do not wait twice
     }
-    const wifexited = (status & 0x7f) == 0;
-    const wexitstatus: u32 = (status >> 8) & 0xff;
-    if (!wifexited or wexitstatus != 0) return null;
+    const status: u32 = @bitCast(status_raw);
+    if (!linux.W.IFEXITED(status) or linux.W.EXITSTATUS(status) != 0) return null;
 
     if (buf.items.len == 0) return null;
     return buf.toOwnedSlice(allocator) catch null;
@@ -505,7 +503,7 @@ pub fn ipv6ToU128(addr_str: []const u8) ?u128 {
     if (addr.len == 0) return null;
     if (addr.len == 2 and addr[0] == ':' and addr[1] == ':') return 0;
 
-    var groups: [8]u16 = [_]u16{0} ** 8;
+    var groups: [8]u16 = @splat(0);
     var group_count: usize = 0;
     var double_colon_pos: ?usize = null;
     var i: usize = 0;

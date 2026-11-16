@@ -760,13 +760,16 @@ test "validateCniIdentifier rejects empty string" {
 }
 
 test "validateCniIdentifier rejects string exceeding 128 chars" {
-    const long_id = "a" ** 129;
-    try std.testing.expectError(error.InvalidParameter, validateCniIdentifier(long_id, "test_field"));
+    const long_id: [129]u8 = @splat('a');
+    try std.testing.expectError(
+        error.InvalidParameter,
+        validateCniIdentifier(&long_id, "test_field"),
+    );
 }
 
 test "validateCniIdentifier accepts exactly 128 chars" {
-    const max_id = "a" ** 128;
-    try validateCniIdentifier(max_id, "test_field");
+    const max_id: [128]u8 = @splat('a');
+    try validateCniIdentifier(&max_id, "test_field");
 }
 
 test "validateCniIdentifier rejects path traversal characters" {

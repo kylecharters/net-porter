@@ -53,7 +53,7 @@ fn run() !void {
     // worker.deinit() runs first (frees sub-objects), then gpa.deinit() runs
     // (reports any unfreed allocations as leaks).
     const builtin = @import("builtin");
-    const use_gpa = builtin.mode == .Debug or builtin.mode == .ReleaseSafe;
+    const use_gpa = builtin.mode == .debug or builtin.mode == .safe;
     var gpa = if (use_gpa) std.heap.DebugAllocator(.{}).init else {};
     defer {
         if (use_gpa) _ = gpa.deinit();

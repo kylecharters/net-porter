@@ -82,9 +82,7 @@ pub fn build(b: *std.Build) void {
 
     // This allows the user to pass arguments to the application in the build
     // command itself, like this: `zig build run -- arg1 arg2 etc`
-    if (b.args) |args| {
-        run_cmd.addArgs(args);
-    }
+    run_cmd.addPassthruArgs();
 
     // This creates a build step. It will be visible in the `zig build --help` menu,
     // and can be selected like this: `zig build run`
@@ -119,20 +117,16 @@ pub fn build(b: *std.Build) void {
     // coverage
     const cover_step = b.step("cover", "Generate test coverage report");
 
-    const kcov_path = b.findProgram(&.{"kcov"}, &.{}) catch |err| switch (err) {
-        error.FileNotFound => blk: {
-            const fail_msg = b.fmt(
-                "kcov not found. Install kcov to generate coverage reports:" ++
-                    "\n  apt install kcov  # Debian/Ubuntu" ++
-                    "\n  dnf install kcov  # Fedora" ++
-                    "\n  brew install kcov  # macOS" ++
-                    "\n  cargo install kcov  # from source",
-                .{},
-            );
-            const fail_step = b.addFail(fail_msg);
-            cover_step.dependOn(&fail_step.step);
-            break :blk null;
-        },
+    const kcov_path = b.findProgram(.{ .names = &.{"kcov"} }) orelse blk: {
+        const fail_msg =
+            "kcov not found. Install kcov to generate coverage reports:" ++
+            "\n  apt install kcov  # Debian/Ubuntu" ++
+            "\n  dnf install kcov  # Fedora" ++
+            "\n  brew install kcov  # macOS" ++
+            "\n  cargo install kcov  # from source";
+        const fail_step = b.addFail(fail_msg);
+        cover_step.dependOn(&fail_step.step);
+        break :blk null;
     };
 
     if (kcov_path) |path| {
@@ -141,17 +135,18 @@ pub fn build(b: *std.Build) void {
             "--clean",
             "--exclude-path=/usr/",
             "--exclude-pattern=test.zig",
-            b.pathJoin(&.{ b.install_path, "cover" }),
         });
-        run_cover.addArtifactArg(exe_unit_tests);
+        const cover_dir = run_cover.addOutputDirectoryArg2("cover", .{});
+        run_cover.addArtifactArg2(exe_unit_tests, .{});
 
-        const clean_coverage = b.addSystemCommand(&.{
-            "rm",
-            "-rf",
-            b.pathJoin(&.{ b.install_path, "cover" }),
+        // replaces the manual `rm -rf` + write-into-prefix pair: the report is
+        // generated in the cache, then copied to <prefix>/cover by the install step
+        const install_cover = b.addInstallDirectory(.{
+            .source_dir = cover_dir,
+            .install_dir = .prefix,
+            .install_subdir = "cover",
         });
 
-        cover_step.dependOn(&clean_coverage.step);
-        cover_step.dependOn(&run_cover.step);
+        cover_step.dependOn(&install_cover.step);
     }
 }

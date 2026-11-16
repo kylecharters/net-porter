@@ -17,7 +17,7 @@ pub const Subnet = NetavarkPlugin.Subnet;
 // singleton, so the GPA is intentionally never deinit'd: leak detection is
 // skipped (the OS reclaims on exit), but the memory-safety checks remain active.
 const builtin = @import("builtin");
-const use_gpa = builtin.mode == .Debug or builtin.mode == .ReleaseSafe;
+const use_gpa = builtin.mode == .debug or builtin.mode == .safe;
 var gpa_impl = if (use_gpa) std.heap.DebugAllocator(.{}).init else {};
 const plugin_allocator: std.mem.Allocator = if (use_gpa) gpa_impl.allocator() else std.heap.page_allocator;
 

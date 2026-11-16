@@ -62,7 +62,7 @@ fn run() !void {
     // server.deinit() runs first (frees sub-objects), then gpa.deinit() runs
     // (reports any unfreed allocations as leaks).
     const builtin = @import("builtin");
-    const use_gpa = builtin.mode == .Debug or builtin.mode == .ReleaseSafe;
+    const use_gpa = builtin.mode == .debug or builtin.mode == .safe;
     var gpa = if (use_gpa) std.heap.DebugAllocator(.{}).init else {};
     defer {
         if (use_gpa) _ = gpa.deinit();
@@ -84,7 +84,7 @@ fn run() !void {
     {
         const rc = linux.pipe2(&pipe_fds, .{ .NONBLOCK = true, .CLOEXEC = true });
         if (posix.errno(rc) != .SUCCESS) {
-            log.err("pipe2 for signal wake-up failed: errno={d}", .{@intFromEnum(posix.errno(rc))});
+            log.err("pipe2 for signal wake-up failed: errno={d}", .{@backingInt(posix.errno(rc))});
             return error.SignalPipeFailed;
         }
     }
